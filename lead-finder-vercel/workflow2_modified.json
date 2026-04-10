@@ -1,0 +1,1170 @@
+{
+  "name": "Get Persons - Webhook Enabled",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "get-persons",
+        "responseMode": "responseNode",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "wh-persons-001",
+      "name": "Webhook - Get Persons",
+      "webhookId": "get-persons-webhook"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -992,
+        -192
+      ],
+      "id": "b731267f-04bd-4448-bf9d-4d4872586e52",
+      "name": "When clicking \u2018Execute workflow\u2019"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8",
+          "mode": "list",
+          "cachedResultName": "V1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "v1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Person Searched"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -640,
+        -96
+      ],
+      "id": "f902df8d-e86c-44c3-a333-e14d54127e88",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xIawRHzGztPI0kuf",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "error found"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Company name: {{ $('Daily Limit').item.json.displayName }}\nWebsite: {{ $('Daily Limit').item.json.websiteUri }}\nDescription: {{ $('Daily Limit').item.json['Description '] }}",
+        "options": {
+          "systemMessage": "You are a helpful expert researcher, here to help us find key people at the given business.\n\nTARGET ROLES TO FIND: {{ $('Edit Fields').item.json.target_roles }}\n\nYou have access to a Web Search tool to search the web for that information. You'll be provided with more information to help you with the research such as website and description of the business, if available.\n\nFocus specifically on finding people with the TARGET ROLES listed above. For each person found, also find their email address, LinkedIn personal profile, Instagram and Twitter accounts. If not available, use NA.\n\nProvide the output in a JSON format with key pairs:\n{\n\"Company Name\": \"MoreYoga\",\n\"Person Name\": [\n{\n\"name\": \"Shamir Sidhu\",\n\"title\": \"owner\",\n\"email\": \"shamir.sidhu@gmail.com\",\n\"LinkedIn\": \"https://...\",\n\"Instagram\": \"https://...\",\n\"Twitter\": \"https://...\",\n\"Facebook\": \"https://...\"\n}\n]\n}\n\n\"Person Name\" is a list of people matching the target roles, with name and title for each plus email address and social media links. If any is not available, still output using the same format, using NA when needed.\n\nIMPORTANT: Don\u2019t say anything else or otherwise besides the output, provide only the output as JSON requested."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1984,
+        16
+      ],
+      "id": "4910bd23-a883-4995-8b14-cbb550ecd0f5",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-lite",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        256
+      ],
+      "id": "b5c4e476-ea2e-43ae-8535-27fef5bac8cc",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4HrJajRefi4k15WK",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "count": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Count', ``, 'number') }}",
+        "additionalParameters": {}
+      },
+      "type": "@brave/n8n-nodes-brave-search.braveSearchTool",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        288
+      ],
+      "id": "9e1d9421-9385-45b8-ba20-2350fface1e5",
+      "name": "Brave Search1",
+      "credentials": {
+        "braveSearchApi": {
+          "id": "UGrt8NIfe6SgiPh1",
+          "name": "Brave Search account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the input from the previous node\nconst input = items[0].json.output;\n\n// 1. Clean the string: Remove markdown code blocks (```json ... ```)\nconst cleanJsonString = input.replace(/```json\\n?|```/g, '').trim();\n\ntry {\n  // 2. Parse the string into a real JSON object\n  const data = JSON.parse(cleanJsonString);\n  \n  // 3. Extract the array of persons\n  const persons = data[\"Person Name\"];\n  const companyName = data[\"Company Name\"];\n\n  // 4. Map each person to an individual n8n item\n  return persons.map(person => {\n    return {\n      json: {\n        company_name: companyName,\n        // Standardized keys to ensure consistency\n        name: person.name || \"NA\",\n        title: person.title || \"NA\",\n        email: person.email || \"NA\",\n        linkedin: person.LinkedIn || \"NA\",\n        instagram: person.Instagram || \"NA\",\n        twitter: person.Twitter || \"NA\",\n        facebook: person.Facebook || \"NA\"\n      }\n    };\n  });\n\n} catch (error) {\n  // Error handling in case the LLM returns invalid JSON\n  return [{ json: { error: \"Failed to parse JSON\", raw: input } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        -448
+      ],
+      "id": "b23cb2f7-f75f-48bb-b08c-a4c1e4110f3c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8",
+          "mode": "list",
+          "cachedResultName": "V1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1990826051,
+          "mode": "list",
+          "cachedResultName": "owner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8/edit#gid=1990826051"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Name": "={{ $('Daily Limit').item.json.displayName }}",
+            "Website URL": "={{ $('Daily Limit').item.json.websiteUri }}",
+            "Address": "={{ $('Daily Limit').item.json.formattedAddress }}",
+            "Phone Number": "==\"{{ $('Daily Limit').item.json.nationalPhoneNumber }}\"",
+            "Person Name": "={{ $json.name }}",
+            "Person Email": "={{ $json.email }}",
+            "Title": "={{ $json.title }}",
+            "Linked In ": "={{ $json.linkedin }}",
+            "Instagram": "={{ $json.instagram }}",
+            "Twitter": "={{ $json.twitter }}",
+            "Facebook": "={{ $json.facebook }}",
+            "Description ": "={{ $('Daily Limit').item.json['Description '] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website URL",
+              "displayName": "Website URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description ",
+              "displayName": "Description ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Person Name",
+              "displayName": "Person Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Person Email",
+              "displayName": "Person Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Linked In ",
+              "displayName": "Linked In ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Instagram",
+              "displayName": "Instagram",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Twitter",
+              "displayName": "Twitter",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Facebook",
+              "displayName": "Facebook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "hunter search",
+              "displayName": "hunter search",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1328,
+        -448
+      ],
+      "id": "dd031b80-128c-4e59-a010-a74a3aeac45a",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xIawRHzGztPI0kuf",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Company name:{{ $json.displayName }}\nWebsite: {{ $json.websiteUri }}\nDescription: {{ $json['Description '] }}"
+            }
+          ]
+        },
+        "builtInTools": {
+          "googleSearch": true
+        },
+        "options": {
+          "systemMessage": "You are a helpful expert researcher, here to help us find the business owner of the given business provided by the user.  You have access to a Web Search tool to search the web for that information. You'll be provided with more information to help you with the research such as website and description of the business, if available.  During that process, also find that person's email address, LinkedIn personal profile, Instagram and Twitter accounts. If not available, use NA.  Provide the output in a JSON format with key pairs: { \"Company Name\": \"MoreYoga\", \"Person Name\": [ {\"name\": \"Shamir Sidhu\", \"title\": \"owner\", \"email\": \"shamir.sidhu@gmail.com\", \"LinkedIn\": \"https://...\", \"Instagram\": \"https://...\", \"Twitter\": \"https://...\", \"Facebook\": \"https://...\" }, { \"name\": \"Daniel Marin\", \"title\": \"director\", \"email\": \"daniel.marin@gmail.com\", \"LinkedIn\": \"https://...\", \"Instagram\": \"https://...\", \"Twitter\": \"https://...\", \"Facebook\": \"https://...\" } ]  \"Person Name\" is a list of owners with name and title for each plus email address and social media links. If any is not available, still output using the same format, using NA when needed.  IMPORTANT: Don\u2019t say anything else or otherwise besides the output, provide only the output as JSON requested.  For example, do not say: \u201cI am sorry, I cannot find the owner of the business, but I found the LinkedIn page of the company.\\n\\njson\\n{\\n \"Company Name\": \"City Athletic\",\\n \"Person Name\": [\\n {\\n \"name\": \"N/A\",\\n \"title\": \"\"\\n }\\n ]\\n}\\n  Say instead only: {   \"Company Name\": \"City Athletic\",   \"Person Name\": [     {       \"name\": \"N/A\",       \"title\": \"\"     }   ] }"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        176
+      ],
+      "id": "53866d43-8fae-4bef-98ca-1d9bc5aacd1d",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4HrJajRefi4k15WK",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of items) {\n  try {\n    // 1. Navigate to the nested string\n    let rawText = item.json.content.parts[0].text;\n\n    // 2. Remove Markdown code blocks (```json ... ```)\n    const jsonString = rawText.replace(/```json|```/gi, \"\").trim();\n\n    // 3. Parse the string into an object\n    const parsedData = JSON.parse(jsonString);\n\n    const companyName = parsedData[\"Company Name\"] || \"NA\";\n    const persons = parsedData[\"Person Name\"] || [];\n\n    // 4. Normalize: Create one n8n item per person found\n    if (persons.length > 0) {\n      persons.forEach(person => {\n        results.push({\n          json: {\n            company_name: companyName,\n            name: person.name || \"NA\",\n            title: person.title || \"NA\",\n            email: person.email || \"NA\",\n            linkedin: person.LinkedIn || \"NA\",\n            instagram: person.Instagram || \"NA\",\n            twitter: person.Twitter || \"NA\",\n            facebook: person.Facebook || \"NA\"\n          }\n        });\n      });\n    } else {\n      // Fallback if no persons are listed\n      results.push({\n        json: { company_name: companyName, name: \"NA\", email: \"NA\" }\n      });\n    }\n  } catch (error) {\n    // Handle cases where the AI output isn't valid JSON\n    results.push({ json: { error: \"Failed to parse Agent output\", raw: item.json.content?.parts[0]?.text } });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        176
+      ],
+      "id": "20ddf8aa-8e81-4ab1-9b1e-cf1b1edb0087",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "sendTo": "alexxshawnm@gmail.com",
+        "subject": "N8N FIND PERSONS ERROR, PLEASE CHECK",
+        "message": "An error occured in FIND PERSONS workflow, please check N8N.  http://localhost:5678/workflow/wRvjKCTSCsW0Fg5R/a10b7c",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        16
+      ],
+      "id": "a10b7c63-a2e0-4210-984a-cf9e5fe2dfa7",
+      "name": "Send a message",
+      "webhookId": "a0a1e9db-264b-4c9c-9dd4-a3e099a05e67",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZE4cZsPAt7hh0vdU",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -32,
+        -208
+      ],
+      "id": "40558576-b872-4cc2-8580-ea5cfa04942d",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "amount": 35
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        -96
+      ],
+      "id": "9bd261dc-ba65-42dd-ae6a-78b2e73f1f53",
+      "name": "Wait",
+      "webhookId": "22c1aaee-03ff-43e5-98a5-5526ff11cf85"
+    },
+    {
+      "parameters": {
+        "sendTo": "alexxshawnm@gmail.com",
+        "subject": "N8N EMERGENCY",
+        "message": "=n8n FIND PERSONS END\nNo items found after daily limit, please check the sheet and filters",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        -32
+      ],
+      "id": "1717734e-23a1-4831-bd33-12ff0245765d",
+      "name": "Send a message1",
+      "webhookId": "b25a0cd8-543c-4a52-88fc-66d30f2fd29e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZE4cZsPAt7hh0vdU",
+          "name": "Gmail account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -384
+      ],
+      "id": "2465c883-d66a-4e7a-a0ec-b311edf729ee",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "maxItems": "={{ $('Edit Fields').item.json.max_items }}"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -192
+      ],
+      "id": "c79b9545-ce93-4f02-a3ba-3bc95e175566",
+      "name": "Daily Limit"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b99d66cb-b519-4241-8c4b-a474031dfbf5",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        -192
+      ],
+      "id": "c935516a-e805-4349-b555-b2aeb425beb8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8c18f496-d37d-4643-a59b-337e4946d5b2",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "```json",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "all good"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.error }}",
+                    "rightValue": "too many requests",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "c02206ac-759d-4ab6-a0f9-2cbc0b0cbe79"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "too many"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1008,
+        -320
+      ],
+      "id": "95ffb2d3-924e-41bd-90b0-ae448f712711",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e6bba3ee-b572-4f20-a329-32d1c8ffcc3a",
+              "name": "max_items",
+              "value": "={{ .body.max_items || 50 }}",
+              "type": "number"
+            },
+            {
+              "id": "tr-001",
+              "name": "target_roles",
+              "value": "={{ .body.target_roles || \"Owner,Director\" }}",
+              "type": "string"
+            },
+            {
+              "id": "jid-001",
+              "name": "job_id",
+              "value": "={{ .body.job_id || Date.now().toString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        -96
+      ],
+      "id": "8c0b4688-1c18-4b3f-a95f-2831445c7c0c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Company name: {{ $('Daily Limit').item.json.displayName }}\nWebsite: {{ $('Daily Limit').item.json.websiteUri }}\nDescription: {{ $('Daily Limit').item.json['Description '] }}"
+            },
+            {
+              "role": "system",
+              "content": "You are a helpful expert researcher, here to help us find the business owner of the given business provided by the user.\n\nYou have access to a Web Search tool to search the web for that information. You'll be provided with more information to help you with the research such as website and description of the business, if available.\n\nDuring that process, also find that person's email address, LinkedIn personal profile, Instagram and Twitter accounts. If not available, use NA.\n\nProvide the output in a JSON format with key pairs:\n{\n\"Company Name\": \"MoreYoga\",\n\"Person Name\": [\n{\"name\": \"Shamir\nSidhu\",\n\"title\": \"owner\",\n\"email\": \"shamir.sidhu@gmail.com\",\n\"LinkedIn\": \"https://...\",\n\"Instagram\": \"https://...\",\n\"Twitter\": \"https://...\",\n\"Facebook\": \"https://...\"\n},\n{\n\"name\": \"Daniel Marin\",\n\"title\": \"director\",\n\"email\": \"daniel.marin@gmail.com\",\n\"LinkedIn\": \"https://...\",\n\"Instagram\": \"https://...\",\n\"Twitter\": \"https://...\",\n\"Facebook\": \"https://...\"\n}\n]\n\n\"Person Name\" is a list of owners with name and title for each plus email address and social media links. If any is not available, still output using the same format, using NA when needed.\n\nIMPORTANT: Don\u2019t say anything else or otherwise besides the output, provide only the output as JSON requested.\n\nFor example, do not say:\n\u201cI am sorry, I cannot find the owner of the business, but I found the LinkedIn page of the company.\\n\\njson\\n{\\n \"Company Name\": \"City Athletic\",\\n \"Person Name\": [\\n {\\n \"name\": \"N/A\",\\n \"title\": \"\"\\n }\\n ]\\n}\\n\n\nSay instead only:\n{\n  \"Company Name\": \"City Athletic\",\n  \"Person Name\": [\n    {\n      \"name\": \"N/A\",\n      \"title\": \"\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "medium"
+          }
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        592,
+        -320
+      ],
+      "id": "dfde2490-0cab-4a15-9182-360a75eef381",
+      "name": "Message a model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "xC9yOtsYvKTbpZyb",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0085f324-efe2-444c-a8d3-b7087864dcf0",
+              "name": "output",
+              "value": "={{ $json.output[0].content[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        -320
+      ],
+      "id": "4377e625-25ee-477b-b81d-55c57a74f6f6",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "sendTo": "alexxshawnm@gmail.com",
+        "subject": "**n8n FIND PERSONS ** ERROR ****",
+        "emailType": "text",
+        "message": "=  AGENT 1 FAILED FOR SOME REASON, PLEASE CHECK  n8n workflow link: http://localhost:5678/workflow/wRvjKCTSCsW0Fg5R",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        -176
+      ],
+      "id": "df38acc1-5f5d-4ec9-a5de-c8b860cb3a9b",
+      "name": "Send a message4",
+      "webhookId": "db9c8988-3891-4941-a39d-c9015ef4c9d3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZE4cZsPAt7hh0vdU",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "alexxshawnm@gmail.com",
+        "subject": "N8N FIND PERSONS DAILY TASK COMPLETE",
+        "emailType": "text",
+        "message": "n8n FIND PERSONS daily task complete  http://localhost:5678/workflow/wRvjKCTSCsW0Fg5R/a10b7c",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        160,
+        -304
+      ],
+      "id": "0d194390-3443-4ad7-a179-30ee019739b4",
+      "name": "Send a message2",
+      "webhookId": "a0a1e9db-264b-4c9c-9dd4-a3e099a05e67",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZE4cZsPAt7hh0vdU",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8",
+          "mode": "list",
+          "cachedResultName": "V1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "v1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17lNAVsUWT46k5BgPyMxbKdwSGNUK8zxYHj6R07HGEw8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Person Searched": "==true",
+            "row_number": "={{ $('Limit1').item.json.row_number }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "formattedAddress",
+              "displayName": "formattedAddress",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nationalPhoneNumber",
+              "displayName": "nationalPhoneNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "websiteUri",
+              "displayName": "websiteUri",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "userRatingCount",
+              "displayName": "userRatingCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "businessStatus",
+              "displayName": "businessStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "priceLevel",
+              "displayName": "priceLevel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "primaryType",
+              "displayName": "primaryType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "displayName",
+              "displayName": "displayName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Description ",
+              "displayName": "Description ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Person Searched",
+              "displayName": "Person Searched",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1552,
+        -448
+      ],
+      "id": "00d6d720-0f2c-4987-b6c8-2649737ecbd4",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xIawRHzGztPI0kuf",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"complete\", job_id: .item.json.job_id, message: \"Person enrichment complete.\" }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2400,
+        0
+      ],
+      "id": "resp-persons-001",
+      "name": "Respond Complete"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Daily Limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brave Search1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        []
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Limit": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Get Persons": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Respond Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b6607806-fcfc-44e0-bdd3-079ccb70bd51",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "50771a3f763f906b19913eaf481315860396f9994acb358e1f6134f2db5d513e"
+  },
+  "id": "wRvjKCTSCsW0Fg5R",
+  "tags": []
+}
